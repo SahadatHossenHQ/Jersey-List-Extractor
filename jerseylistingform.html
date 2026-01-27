@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jersey Order Collector Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Modern Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        
+        /* Mobile-friendly active states */
+        .btn-active:active { transform: scale(0.95); }
+        
+        /* Layout Transitions */
+        .player-card { transition: all 0.2s ease; }
+        
+        /* Ensure inputs don't zoom on iOS */
+        @media screen and (max-width: 768px) {
+            input, select, textarea { font-size: 16px !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen pb-24 text-slate-900">
+
+    <div class="max-w-4xl mx-auto px-3 pt-6">
+        <!-- Sticky Header for Mobile -->
+        <header class="mb-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight text-indigo-900">Jersey Collector</h1>
+                    <p class="text-xs text-slate-500 font-medium">Mobile Optimized Ordering</p>
+                </div>
+                <div class="bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full text-xs font-bold border border-indigo-200" id="mobile-total">
+                    0 Players
+                </div>
+            </div>
+
+            <!-- Main Action Bar -->
+            <div class="grid grid-cols-2 gap-2">
+                <button id="add-player-btn" class="btn-active flex items-center justify-center gap-2 bg-indigo-600 text-white py-3 px-4 rounded-xl font-bold shadow-lg shadow-indigo-200 transition-all hover:bg-indigo-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" /></svg>
+                    Add Row
+                </button>
+                <button id="process-report-btn" class="btn-active flex items-center justify-center gap-2 bg-emerald-600 text-white py-3 px-4 rounded-xl font-bold shadow-lg shadow-emerald-200 transition-all hover:bg-emerald-700">
+                    <svg xmlns="http://www.w3.org/2001/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                    Report
+                </button>
+            </div>
+        </header>
+
+        <!-- Player List Container -->
+        <div id="player-rows" class="space-y-4">
+            <!-- Dynamic Cards Injected Here -->
+        </div>
+
+        <div id="empty-state" class="hidden py-20 text-center">
+            <div class="bg-slate-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg xmlns="http://www.w3.org/2001/svg" class="h-8 w-8 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+            </div>
+            <p class="text-slate-500 font-medium">Click "Add Row" to start</p>
+        </div>
+
+        <!-- Utility Export -->
+        <div class="mt-8 pt-6 border-t border-slate-200">
+            <button id="export-csv-btn" class="w-full bg-white border border-slate-300 text-slate-600 py-2 rounded-lg text-sm font-semibold hover:bg-slate-50">
+                Export Raw Data (CSV)
+            </button>
+        </div>
+    </div>
+
+    <!-- Bottom Statistics Bar (Desktop visible mainly, mobile fixed) -->
+    <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 p-4 z-40 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+        <div class="max-w-4xl mx-auto flex items-center justify-between overflow-x-auto no-scrollbar gap-4">
+            <div id="total-count" class="whitespace-nowrap font-bold text-indigo-900 text-sm">Total: 0</div>
+            <div id="size-summary" class="whitespace-nowrap text-xs font-semibold text-slate-500 italic">No sizes recorded</div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-2xl shadow-2xl opacity-0 transition-all duration-300 pointer-events-none z-50 text-sm font-bold"></div>
+
+    <script>
+        const playerRows = document.getElementById('player-rows');
+        const emptyState = document.getElementById('empty-state');
+        const addBtn = document.getElementById('add-player-btn');
+        const exportBtn = document.getElementById('export-csv-btn');
+        const processBtn = document.getElementById('process-report-btn');
+        const totalCountEl = document.getElementById('total-count');
+        const mobileTotalEl = document.getElementById('mobile-total');
+        const sizeSummaryEl = document.getElementById('size-summary');
+        const toast = document.getElementById('toast');
+
+        const SIZE_ORDER = ['2XS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            setTimeout(() => toast.classList.add('opacity-0', 'translate-y-4'), 2000);
+        }
+
+        function createRow(playerData = { id: null, name: '', number: '', size: 'M', mode: 'standard', notes: '', sleeve: 'half', pant: false, kidsYear: '', customL: '', customC: '' }) {
+            const rowId = playerData.id || Math.random().toString(36).substr(2, 9) + Date.now();
+            
+            const div = document.createElement('div');
+            div.className = 'player-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 relative group';
+            div.dataset.id = rowId;
+            
+            div.innerHTML = `
+                <!-- Top Row: Name and Remove -->
+                <div class="flex items-start gap-3 mb-4">
+                    <div class="flex-grow">
+                        <input type="text" placeholder="PLAYER NAME" class="w-full bg-transparent border-b-2 border-slate-100 focus:border-indigo-500 focus:outline-none py-1 font-bold text-lg uppercase name-input" value="${playerData.name}">
+                    </div>
+                    <button class="remove-btn text-slate-300 hover:text-red-500 p-2 -mr-2 -mt-2 transition-colors">
+                        <svg xmlns="http://www.w3.org/2001/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
+                </div>
+
+                <!-- Middle Section: Grid of controls -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                    <!-- Jersey Number -->
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Number</label>
+                        <input type="text" placeholder="00" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-center font-mono font-bold number-input" value="${playerData.number}">
+                    </div>
+
+                    <!-- Sleeve Type -->
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Sleeve</label>
+                        <select class="sleeve-select w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-sm font-semibold">
+                            <option value="half" ${playerData.sleeve === 'half' ? 'selected' : ''}>Half</option>
+                            <option value="full" ${playerData.sleeve === 'full' ? 'selected' : ''}>Full</option>
+                        </select>
+                    </div>
+
+                    <!-- Size Mode Selection -->
+                    <div class="col-span-2">
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Size Type</label>
+                        <div class="flex bg-slate-100 p-1 rounded-xl gap-1">
+                            <label class="flex-1 text-center py-1 rounded-lg cursor-pointer text-xs font-bold transition-all radio-label ${playerData.mode === 'standard' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500'}">
+                                <input type="radio" name="mode-${rowId}" value="standard" class="hidden mode-radio" ${playerData.mode === 'standard' ? 'checked' : ''}> STD
+                            </label>
+                            <label class="flex-1 text-center py-1 rounded-lg cursor-pointer text-xs font-bold transition-all radio-label ${playerData.mode === 'kids' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500'}">
+                                <input type="radio" name="mode-${rowId}" value="kids" class="hidden mode-radio" ${playerData.mode === 'kids' ? 'checked' : ''}> KIDS
+                            </label>
+                            <label class="flex-1 text-center py-1 rounded-lg cursor-pointer text-xs font-bold transition-all radio-label ${playerData.mode === 'custom' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500'}">
+                                <input type="radio" name="mode-${rowId}" value="custom" class="hidden mode-radio" ${playerData.mode === 'custom' ? 'checked' : ''}> CUST
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Section: Dynamic Sizing + Extras -->
+                <div class="flex flex-col md:flex-row gap-4 items-end">
+                    <!-- Dynamic Size Input -->
+                    <div class="flex-grow w-full">
+                        <div class="size-config-container">
+                            <div class="standard-size-box ${playerData.mode !== 'standard' ? 'hidden' : ''}">
+                                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Select Size</label>
+                                <select class="standard-size w-full p-2 bg-indigo-50 border border-indigo-100 text-indigo-700 rounded-xl font-bold">
+                                    ${SIZE_ORDER.map(s => `<option value="${s}" ${s === playerData.size ? 'selected' : ''}>${s}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="kids-config ${playerData.mode !== 'kids' ? 'hidden' : ''}">
+                                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Age / Year</label>
+                                <input type="number" placeholder="e.g. 9" class="w-full p-2 bg-orange-50 border border-orange-100 text-orange-700 rounded-xl font-bold kids-year" value="${playerData.kidsYear}">
+                            </div>
+                            <div class="custom-config ${playerData.mode !== 'custom' ? 'hidden' : ''}">
+                                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Length & Chest</label>
+                                <div class="flex gap-2">
+                                    <input type="text" placeholder="L" class="w-1/2 p-2 bg-purple-50 border border-purple-100 text-purple-700 rounded-xl font-bold custom-l text-center" value="${playerData.customL}">
+                                    <input type="text" placeholder="C" class="w-1/2 p-2 bg-purple-50 border border-purple-100 text-purple-700 rounded-xl font-bold custom-c text-center" value="${playerData.customC}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pant & Notes -->
+                    <div class="flex gap-3 w-full md:w-auto items-center">
+                        <label class="flex items-center bg-slate-50 px-3 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+                            <input type="checkbox" class="mr-2 w-4 h-4 rounded pant-checkbox" ${playerData.pant ? 'checked' : ''}>
+                            <span class="text-xs font-bold text-slate-600">PANT</span>
+                        </label>
+                        <div class="flex-grow">
+                            <input type="text" placeholder="Add Note (GK, etc)" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-medium notes-input" value="${playerData.notes}">
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Handle Mode Toggle UI
+            div.querySelectorAll('.mode-radio').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    const mode = e.target.value;
+                    const labels = div.querySelectorAll('.radio-label');
+                    labels.forEach(l => {
+                        const isChecked = l.querySelector('input').checked;
+                        l.classList.toggle('bg-white', isChecked);
+                        l.classList.toggle('shadow-sm', isChecked);
+                        l.classList.toggle('text-indigo-600', isChecked);
+                        l.classList.toggle('text-slate-500', !isChecked);
+                    });
+
+                    div.querySelector('.standard-size-box').classList.toggle('hidden', mode !== 'standard');
+                    div.querySelector('.kids-config').classList.toggle('hidden', mode !== 'kids');
+                    div.querySelector('.custom-config').classList.toggle('hidden', mode !== 'custom');
+                    updateStats();
+                });
+            });
+
+            div.querySelectorAll('input, select').forEach(el => el.addEventListener('change', updateStats));
+            div.querySelector('.remove-btn').addEventListener('click', () => { 
+                div.classList.add('opacity-0', 'scale-95');
+                setTimeout(() => { div.remove(); updateStats(); }, 200);
+            });
+
+            playerRows.appendChild(div);
+            updateStats();
+        }
+
+        function updateStats() {
+            const rows = document.querySelectorAll('.player-card');
+            totalCountEl.textContent = `Total Players: ${rows.length}`;
+            mobileTotalEl.textContent = `${rows.length} Player${rows.length !== 1 ? 's' : ''}`;
+            emptyState.classList.toggle('hidden', rows.length > 0);
+            
+            const counts = {};
+            rows.forEach(row => {
+                const modeInput = row.querySelector('.mode-radio:checked');
+                if(!modeInput) return;
+                
+                const mode = modeInput.value;
+                if(mode === 'standard') {
+                    const s = row.querySelector('.standard-size').value;
+                    counts[s] = (counts[s] || 0) + 1;
+                }
+            });
+            const summary = Object.entries(counts).map(([s, c]) => `${s}: ${c}`).join(' | ');
+            sizeSummaryEl.textContent = summary ? `Breakdown: ${summary}` : 'No Standard Sizes';
+        }
+
+        function processData() {
+            const rows = document.querySelectorAll('.player-card');
+            if (!rows.length) return null;
+
+            const players = Array.from(rows).map(row => {
+                const nameInput = row.querySelector('.name-input');
+                const numInput = row.querySelector('.number-input');
+                const modeInput = row.querySelector('.mode-radio:checked');
+                
+                let name = (nameInput ? nameInput.value : "").trim().toUpperCase();
+                name = name.replace(/[^A-Z0-9\s]/g, '').replace(/\s+/g, ' '); 
+                
+                let num = (numInput ? numInput.value : "").trim();
+                if (!num) num = "00";
+
+                return {
+                    name,
+                    number: num,
+                    mode: modeInput ? modeInput.value : 'standard',
+                    size: row.querySelector('.standard-size').value,
+                    kidsYear: row.querySelector('.kids-year').value.trim(),
+                    customL: row.querySelector('.custom-l').value.trim(),
+                    customC: row.querySelector('.custom-c').value.trim(),
+                    sleeve: row.querySelector('.sleeve-select').value,
+                    pant: row.querySelector('.pant-checkbox').checked,
+                    notes: row.querySelector('.notes-input').value.toUpperCase()
+                };
+            });
+
+            const goalkeepers = players.filter(p => p.notes.includes('GK') || p.notes.includes('GOAL'));
+            const general = players.filter(p => !goalkeepers.includes(p));
+
+            const sizeGroups = {};
+            general.filter(p => p.mode === 'standard').forEach(p => {
+                if (!sizeGroups[p.size]) sizeGroups[p.size] = [];
+                sizeGroups[p.size].push(p);
+            });
+
+            const kidsList = players.filter(p => p.mode === 'kids');
+            const customList = players.filter(p => p.mode === 'custom');
+
+            let report = "JERSEY ORDER REPORT\n====================\n\n";
+            
+            SIZE_ORDER.slice().reverse().forEach(size => {
+                const group = sizeGroups[size];
+                if (group) {
+                    report += `${size} (${group.length})\n`;
+                    group.forEach(p => report += `"${p.name}, ${p.number}"\n`);
+                }
+            });
+
+            if (kidsList.length) {
+                report += `\nKids:\n`;
+                const kidsByYear = {};
+                kidsList.forEach(p => {
+                    const y = `${p.kidsYear || '?' } YEAR`;
+                    if (!kidsByYear[y]) kidsByYear[y] = [];
+                    kidsByYear[y].push(p);
+                });
+                Object.keys(kidsByYear).sort((a,b) => parseInt(b) - parseInt(a)).forEach(y => {
+                    report += `${y} (${kidsByYear[y].length})\n`;
+                    kidsByYear[y].forEach(p => report += `"${p.name}, ${p.number}"\n`);
+                });
+            }
+
+            if (customList.length) {
+                report += `\nCustom:\n`;
+                customList.forEach(p => {
+                    report += `"${p.name}, ${p.number}" -> L = ${p.customL}, C = ${p.customC}\n`;
+                });
+            }
+
+            if (goalkeepers.length) {
+                report += `\nGoalkeepers (Dedicated List):\n`;
+                goalkeepers.forEach(p => {
+                    let sizeLabel = p.mode === 'kids' ? `${p.kidsYear}Y` : (p.mode === 'custom' ? 'Custom' : p.size);
+                    report += `"${p.name}, ${p.number}" [${sizeLabel}]\n`;
+                });
+            }
+
+            report += `\nTotal = ${players.length}\n`;
+
+            const fullSleeve = players.filter(p => p.sleeve === 'full');
+            const halfSleeve = players.filter(p => p.sleeve === 'half');
+            const pantCount = players.filter(p => p.pant).length;
+
+            report += `\nTOTAL FULL SLEEVE = ${fullSleeve.length}\n`;
+            if(fullSleeve.length) fullSleeve.forEach(p => report += ` - ${p.name} (#${p.number})\n`);
+            
+            report += `TOTAL HALF SLEEVE = ${halfSleeve.length}\n`;
+            if(halfSleeve.length) halfSleeve.forEach(p => report += ` - ${p.name} (#${p.number})\n`);
+
+            report += `TOTAL PANT = ${pantCount}\n`;
+
+            return report;
+        }
+
+        function downloadText(content) {
+            if(!content) { showToast("No data to export"); return; }
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Jersey_Report_${new Date().getTime()}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            showToast("Report Exported!");
+        }
+
+        processBtn.addEventListener('click', () => downloadText(processData()));
+        addBtn.addEventListener('click', () => createRow());
+        
+        exportBtn.addEventListener('click', () => {
+            const rows = document.querySelectorAll('.player-card');
+            let csv = "Name,Number,Mode,SizeConfig,Sleeve,Pant,Notes\n";
+            rows.forEach(row => {
+                const name = row.querySelector('.name-input').value;
+                const num = row.querySelector('.number-input').value;
+                const modeInput = row.querySelector('.mode-radio:checked');
+                const mode = modeInput ? modeInput.value : 'standard';
+                const config = mode === 'standard' ? row.querySelector('.standard-size').value : 
+                               (mode === 'kids' ? row.querySelector('.kids-year').value : 
+                               `L${row.querySelector('.custom-l').value}C${row.querySelector('.custom-c').value}`);
+                const sleeve = row.querySelector('.sleeve-select').value;
+                const pant = row.querySelector('.pant-checkbox').checked;
+                const notes = row.querySelector('.notes-input').value;
+                csv += `"${name}","${num}","${mode}","${config}","${sleeve}",${pant},"${notes}"\n`;
+            });
+            downloadText(csv);
+        });
+
+        window.onload = () => { if(document.querySelectorAll('.player-card').length === 0) createRow(); };
+    </script>
+</body>
+</html>
