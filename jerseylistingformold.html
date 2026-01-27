@@ -3,318 +3,507 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Team Jersey Order Collector Pro</title>
+    <title>Jersey Order Collector Pro</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        .player-row:nth-child(even) { background-color: #f9fafb; }
-        .custom-input { @apply border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 text-sm; }
-        .mode-tag { @apply px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        
+        .btn-active:active { transform: scale(0.95); }
+        .modal-overlay { background-color: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); }
+        
+        .step-transition { transition: all 0.3s ease-in-out; }
+        .hidden-step { display: none; opacity: 0; transform: translateX(20px); }
+        
+        @media screen and (max-width: 768px) {
+            input, select, textarea { font-size: 16px !important; }
+        }
     </style>
 </head>
-<body class="bg-gray-50 min-h-screen pb-20">
+<body class="bg-slate-50 min-h-screen pb-40 text-slate-900 font-sans">
 
-    <div class="max-w-6xl mx-auto px-4 py-8">
+    <div class="max-w-4xl mx-auto px-4 pt-8">
         <!-- Header -->
-        <header class="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <header class="mb-8 flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
             <div>
-                <h1 class="text-3xl font-bold text-gray-900 tracking-tight">Jersey Order Collector</h1>
-                <p class="text-gray-600">Advanced team management & automated reporting.</p>
+                <h1 class="text-3xl font-black tracking-tight text-indigo-900 uppercase leading-none">Jersey Collector</h1>
+                <p class="text-xs text-slate-500 font-bold uppercase tracking-widest mt-2">Professional Team Management</p>
             </div>
             <div class="flex flex-wrap gap-2">
-                <button id="add-player-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-all shadow-sm flex items-center gap-2">
-                    <svg xmlns="http://www.w3.org/2001/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-                    Add Player
+                <button id="export-csv-btn" class="btn-active flex items-center gap-2 bg-white border border-slate-200 text-slate-700 py-2.5 px-4 rounded-xl font-bold text-xs uppercase shadow-sm hover:bg-slate-50">
+                    CSV Export
                 </button>
-                <button id="process-report-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium transition-all shadow-sm flex items-center gap-2">
-                    <svg xmlns="http://www.w3.org/2001/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                    Process & Export Report
+                <button id="export-txt-btn" class="btn-active flex items-center gap-2 bg-indigo-50 text-indigo-700 py-2.5 px-4 rounded-xl font-bold text-xs uppercase hover:bg-indigo-100">
+                    TXT Export
                 </button>
-                <button id="export-csv-btn" class="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 px-4 py-2 rounded-lg font-medium transition-all shadow-sm">
-                    Export CSV
+                <button id="share-wa-btn" class="btn-active flex items-center gap-2 bg-emerald-600 text-white py-2.5 px-4 rounded-xl font-bold text-xs uppercase shadow-lg shadow-emerald-100 hover:bg-emerald-700">
+                    WhatsApp Share
                 </button>
             </div>
         </header>
 
-        <!-- Main Form Container -->
-        <div class="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left">
-                    <thead class="bg-gray-100 border-b border-gray-200">
-                        <tr>
-                            <th class="px-4 py-4 text-xs font-semibold text-gray-600 uppercase">Player Name & Type</th>
-                            <th class="px-4 py-4 text-xs font-semibold text-gray-600 uppercase">Number</th>
-                            <th class="px-4 py-4 text-xs font-semibold text-gray-600 uppercase w-48">Size Configuration</th>
-                            <th class="px-4 py-4 text-xs font-semibold text-gray-600 uppercase">Details</th>
-                            <th class="px-4 py-4 text-xs font-semibold text-gray-600 uppercase text-right">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody id="player-rows">
-                        <!-- Rows injected here -->
-                    </tbody>
-                </table>
+        <!-- Global Order Settings -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+            <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+                <label class="block text-[10px] font-black text-slate-400 mb-2 uppercase tracking-widest">Expected Delivery Date</label>
+                <input type="date" id="global-delivery-date" class="w-full bg-slate-50 border-none rounded-2xl px-4 py-3 font-bold text-sm focus:ring-2 focus:ring-indigo-500">
             </div>
-            <div id="empty-state" class="hidden p-12 text-center text-gray-400 italic">No players added.</div>
+            <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+                <label class="block text-[10px] font-black text-slate-400 mb-2 uppercase tracking-widest">General Order Notes / Instructions</label>
+                <textarea id="global-notes" placeholder="Ex: Use premium fabric for away kits..." class="w-full bg-slate-50 border-none rounded-2xl px-4 py-2 font-bold text-sm focus:ring-2 focus:ring-indigo-500 h-[46px] resize-none"></textarea>
+            </div>
         </div>
 
-        <!-- Footer Stats -->
-        <div class="mt-6 flex flex-wrap justify-between items-center gap-6 text-sm font-medium text-gray-500 bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-            <div id="total-count">Total Players: 0</div>
-            <div id="size-summary" class="hidden md:block">Size Breakdown: N/A</div>
+        <!-- Preview Table -->
+        <div id="table-view" class="hidden bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-100">
+                            <th class="p-4 text-[10px] font-black uppercase text-slate-400 tracking-widest">Player & Number</th>
+                            <th class="p-4 text-[10px] font-black uppercase text-slate-400 tracking-widest">Kit Details</th>
+                            <th class="p-4 text-[10px) font-black uppercase text-slate-400 tracking-widest">Size</th>
+                            <th class="p-4 text-[10px] font-black uppercase text-slate-400 tracking-widest text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="player-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="py-20 flex flex-col items-center justify-center border-2 border-dashed border-slate-200 rounded-3xl bg-white">
+            <div class="bg-indigo-50 w-16 h-16 rounded-full flex items-center justify-center mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+            </div>
+            <h3 class="text-slate-900 font-bold text-lg text-center px-4">Ready to start the order?</h3>
+            <p class="text-slate-400 text-sm mb-6 text-center px-4">Add players and configure their sizes step-by-step.</p>
+            <button onclick="openPlayerModal()" class="btn-active bg-indigo-600 text-white py-3.5 px-8 rounded-2xl font-bold shadow-xl shadow-indigo-100 hover:bg-indigo-700 transition-all">
+                Add Player
+            </button>
+        </div>
+
+        <!-- Bottom Controls -->
+        <div id="bottom-controls" class="hidden mt-8 flex justify-center">
+            <button onclick="openPlayerModal()" class="btn-active flex items-center gap-2 bg-indigo-600 text-white py-4 px-10 rounded-2xl font-bold shadow-xl shadow-indigo-200 hover:bg-indigo-700 transition-all">
+                Add Another Player
+            </button>
+        </div>
+    </div>
+
+    <!-- 2-Step Modal -->
+    <div id="player-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+        <div class="modal-overlay absolute inset-0"></div>
+        <div id="modal-container" class="bg-white rounded-[2rem] w-full max-w-lg relative z-10 shadow-2xl overflow-hidden">
+            
+            <!-- Modal Header -->
+            <div class="px-8 pt-8 flex justify-between items-start">
+                <div>
+                    <h2 id="modal-title" class="text-2xl font-black text-slate-900 uppercase tracking-tight">Add Player</h2>
+                    <div class="flex items-center gap-2 mt-2">
+                        <div id="step-indicator-1" class="w-8 h-1.5 rounded-full bg-indigo-600"></div>
+                        <div id="step-indicator-2" class="w-8 h-1.5 rounded-full bg-slate-200"></div>
+                    </div>
+                </div>
+                <button type="button" onclick="closePlayerModal()" class="text-slate-300 hover:text-slate-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+
+            <form id="player-form" class="p-8">
+                <input type="hidden" id="edit-id">
+
+                <!-- STEP 1: SIZE CONFIGURATION -->
+                <div id="step-1" class="step-transition">
+                    <p class="text-[10px] font-black text-slate-400 mb-6 uppercase tracking-widest">Step 1: Size Configuration</p>
+                    
+                    <div class="space-y-6">
+                        <div>
+                            <label class="block text-[10px] font-black text-slate-400 mb-3 uppercase tracking-widest">Sizing Category</label>
+                            <div class="flex gap-2 p-1.5 bg-slate-100 rounded-2xl">
+                                <button type="button" data-mode="standard" class="mode-toggle-btn flex-1 py-2 px-3 rounded-xl text-[10px] font-black uppercase transition-all bg-white shadow-sm text-indigo-600">Standard</button>
+                                <button type="button" data-mode="kids" class="mode-toggle-btn flex-1 py-2 px-3 rounded-xl text-[10px] font-black uppercase transition-all text-slate-500 hover:bg-white/50">Kids</button>
+                                <button type="button" data-mode="custom" class="mode-toggle-btn flex-1 py-2 px-3 rounded-xl text-[10px] font-black uppercase transition-all text-slate-500 hover:bg-white/50">Custom</button>
+                            </div>
+                        </div>
+
+                        <div id="sizing-configs" class="bg-slate-50 p-6 rounded-3xl border border-slate-100">
+                            <!-- Standard -->
+                            <div id="config-standard">
+                                <label class="block text-[10px] font-black text-indigo-400 mb-3 uppercase tracking-widest">Select Fit</label>
+                                <div class="grid grid-cols-4 gap-2" id="size-chips-container"></div>
+                            </div>
+                            <!-- Kids -->
+                            <div id="config-kids" class="hidden">
+                                <label class="block text-[10px] font-black text-orange-400 mb-2 uppercase tracking-widest">Age / Years</label>
+                                <input type="number" id="m-kidsYear" placeholder="Ex: 10" class="w-full bg-white border-2 border-slate-100 focus:border-orange-500 focus:outline-none rounded-2xl px-4 py-3 font-bold">
+                            </div>
+                            <!-- Custom -->
+                            <div id="config-custom" class="hidden">
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-[10px] font-black text-purple-400 mb-2 uppercase tracking-widest">Length (cm)</label>
+                                        <input type="text" id="m-customL" placeholder="72" class="w-full bg-white border-2 border-slate-100 focus:border-purple-500 focus:outline-none rounded-2xl px-4 py-3 font-bold text-center">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-black text-purple-400 mb-2 uppercase tracking-widest">Chest (cm)</label>
+                                        <input type="text" id="m-customC" placeholder="54" class="w-full bg-white border-2 border-slate-100 focus:border-purple-500 focus:outline-none rounded-2xl px-4 py-3 font-bold text-center">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-10">
+                        <button type="button" onclick="goToStep(2)" class="w-full bg-slate-900 text-white py-4 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl hover:bg-slate-800 transition-all flex items-center justify-center gap-2">
+                            Next: Player Info
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" /></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- STEP 2: PLAYER INFO -->
+                <div id="step-2" class="step-transition hidden-step">
+                    <p class="text-[10px] font-black text-slate-400 mb-6 uppercase tracking-widest">Step 2: Player Details</p>
+                    
+                    <div class="space-y-5">
+                        <div class="grid grid-cols-3 gap-4">
+                            <div class="col-span-2">
+                                <label class="block text-[10px] font-black text-slate-400 mb-1 uppercase tracking-widest">Full Name</label>
+                                <input type="text" id="m-name" required placeholder="Ex: J. DOE" class="w-full bg-slate-50 border-none focus:ring-2 focus:ring-indigo-500 rounded-2xl px-4 py-3 font-bold uppercase">
+                            </div>
+                            <div class="col-span-1">
+                                <label class="block text-[10px] font-black text-slate-400 mb-1 uppercase tracking-widest">Number</label>
+                                <input type="text" id="m-number" placeholder="07" class="w-full bg-slate-50 border-none focus:ring-2 focus:ring-indigo-500 rounded-2xl px-4 py-3 font-bold text-center">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-[10px] font-black text-slate-400 mb-1 uppercase tracking-widest">Kit Role</label>
+                                <select id="m-gk" class="w-full bg-slate-50 border-none rounded-2xl px-4 py-3 font-bold text-sm focus:ring-2 focus:ring-indigo-500">
+                                    <option value="player">Outfield Player</option>
+                                    <option value="gk">Goalkeeper (GK)</option>
+                                    <option value="captain">Captain (C)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-black text-slate-400 mb-1 uppercase tracking-widest">Sleeves</label>
+                                <select id="m-sleeve" class="w-full bg-slate-50 border-none rounded-2xl px-4 py-3 font-bold text-sm focus:ring-2 focus:ring-indigo-500">
+                                    <option value="half">Half Sleeve</option>
+                                    <option value="full">Full Sleeve</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-100">
+                            <label class="flex items-center gap-3 cursor-pointer group">
+                                <div class="relative">
+                                    <input type="checkbox" id="m-pant" class="sr-only peer">
+                                    <div class="w-10 h-6 bg-slate-200 rounded-full peer peer-checked:bg-emerald-500 transition-colors"></div>
+                                    <div class="absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform peer-checked:translate-x-4"></div>
+                                </div>
+                                <span class="text-xs font-black uppercase text-emerald-700">Include matching pants</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mt-10 flex gap-3">
+                        <button type="button" onclick="goToStep(1)" class="flex-1 py-4 text-slate-400 font-black text-xs uppercase tracking-widest hover:text-slate-600 transition-colors flex items-center justify-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" /></svg>
+                            Back
+                        </button>
+                        <button type="submit" class="flex-[2] bg-indigo-600 text-white py-4 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl shadow-indigo-100 hover:bg-indigo-700 transition-all">
+                            Complete Entry
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Stats Bar -->
+    <div id="stats-bar" class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-xl border-t border-slate-100 p-5 z-40 hidden shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
+        <div class="max-w-4xl mx-auto flex items-center justify-between gap-6">
+            <div id="total-count" class="font-black text-indigo-900 text-sm uppercase tracking-tighter">0 Players</div>
+            <div id="size-summary" class="flex-grow text-[10px] font-black text-slate-400 overflow-x-auto whitespace-nowrap uppercase tracking-widest no-scrollbar text-right"></div>
         </div>
     </div>
 
     <!-- Toast -->
-    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full shadow-2xl opacity-0 transition-opacity duration-300 pointer-events-none z-50"></div>
+    <div id="toast" class="fixed bottom-28 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-8 py-3.5 rounded-2xl shadow-2xl opacity-0 translate-y-4 transition-all duration-300 pointer-events-none z-50 text-xs font-black uppercase tracking-widest"></div>
 
     <script>
-        const playerRows = document.getElementById('player-rows');
+        const SIZE_ORDER = ['2XS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
+        let roster = [];
+        let currentStep = 1;
+        let currentMode = 'standard';
+
+        // DOM Elements
+        const playerTableBody = document.getElementById('player-table-body');
         const emptyState = document.getElementById('empty-state');
-        const addBtn = document.getElementById('add-player-btn');
-        const exportBtn = document.getElementById('export-csv-btn');
-        const processBtn = document.getElementById('process-report-btn');
+        const tableView = document.getElementById('table-view');
+        const bottomControls = document.getElementById('bottom-controls');
+        const statsBar = document.getElementById('stats-bar');
         const totalCountEl = document.getElementById('total-count');
         const sizeSummaryEl = document.getElementById('size-summary');
-        const toast = document.getElementById('toast');
+        const playerModal = document.getElementById('player-modal');
+        const playerForm = document.getElementById('player-form');
 
-        const SIZE_ORDER = ['2XS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+        // Initial Size Chips
+        const chipsContainer = document.getElementById('size-chips-container');
+        SIZE_ORDER.forEach(size => {
+            const label = document.createElement('label');
+            label.className = "cursor-pointer";
+            label.innerHTML = `
+                <input type="radio" name="size" value="${size}" class="hidden peer" ${size === 'L' ? 'checked' : ''}>
+                <div class="peer-checked:bg-indigo-600 peer-checked:text-white bg-white text-slate-600 border border-slate-200 py-2.5 text-center rounded-xl text-xs font-black transition-all hover:border-indigo-300">${size}</div>
+            `;
+            chipsContainer.appendChild(label);
+        });
 
-        function showToast(message) {
-            toast.textContent = message;
-            toast.classList.remove('opacity-0');
-            setTimeout(() => toast.classList.add('opacity-0'), 2000);
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            setTimeout(() => toast.classList.add('opacity-0', 'translate-y-4'), 3000);
         }
 
-        function createRow(playerData = { id: null, name: '', number: '', size: 'M', mode: 'standard', notes: '', sleeve: 'half', pant: false, kidsYear: '', customL: '', customC: '' }) {
-            // Ensure unique ID for radio group scoping
-            const rowId = playerData.id || Math.random().toString(36).substr(2, 9) + Date.now();
+        function openPlayerModal(editId = null) {
+            playerForm.reset();
+            currentStep = 1;
+            currentMode = 'standard';
+            goToStep(1);
+            updateModeUI();
             
-            const tr = document.createElement('tr');
-            tr.className = 'player-row border-b border-gray-100 transition-colors hover:bg-blue-50/20';
-            tr.dataset.id = rowId;
-            
-            tr.innerHTML = `
-                <td class="px-4 py-4">
-                    <input type="text" placeholder="NAME" class="w-full bg-transparent border-b border-gray-200 focus:border-blue-500 focus:outline-none py-1 mb-2 font-semibold uppercase name-input" value="${playerData.name}">
-                    <div class="flex gap-2">
-                        <label class="flex items-center text-[10px] text-gray-500 cursor-pointer">
-                            <input type="radio" name="mode-${rowId}" value="standard" class="mr-1 mode-radio" ${playerData.mode === 'standard' ? 'checked' : ''}> STD
-                        </label>
-                        <label class="flex items-center text-[10px] text-gray-500 cursor-pointer">
-                            <input type="radio" name="mode-${rowId}" value="kids" class="mr-1 mode-radio" ${playerData.mode === 'kids' ? 'checked' : ''}> KIDS
-                        </label>
-                        <label class="flex items-center text-[10px] text-gray-500 cursor-pointer">
-                            <input type="radio" name="mode-${rowId}" value="custom" class="mr-1 mode-radio" ${playerData.mode === 'custom' ? 'checked' : ''}> CUSTOM
-                        </label>
-                    </div>
-                </td>
-                <td class="px-4 py-4">
-                    <input type="text" placeholder="00" class="w-16 bg-gray-50 border border-gray-200 rounded p-1 text-center font-mono number-input" value="${playerData.number}">
-                </td>
-                <td class="px-4 py-4">
-                    <div class="size-config-container">
-                        <select class="standard-size w-full p-2 border border-gray-300 rounded text-sm ${playerData.mode !== 'standard' ? 'hidden' : ''}">
-                            ${SIZE_ORDER.map(s => `<option value="${s}" ${s === playerData.size ? 'selected' : ''}>${s}</option>`).join('')}
-                        </select>
-                        <div class="kids-config ${playerData.mode !== 'kids' ? 'hidden' : ''}">
-                            <input type="number" placeholder="Year (e.g. 9)" class="w-full p-2 border border-gray-300 rounded text-sm kids-year" value="${playerData.kidsYear}">
-                        </div>
-                        <div class="custom-config flex gap-1 ${playerData.mode !== 'custom' ? 'hidden' : ''}">
-                            <input type="text" placeholder="L" class="w-1/2 p-2 border border-gray-300 rounded text-sm custom-l" value="${playerData.customL}">
-                            <input type="text" placeholder="C" class="w-1/2 p-2 border border-gray-300 rounded text-sm custom-c" value="${playerData.customC}">
-                        </div>
-                    </div>
-                </td>
-                <td class="px-4 py-4 space-y-2">
-                    <div class="flex gap-4 text-xs">
-                        <select class="sleeve-select bg-white border border-gray-200 rounded px-1">
-                            <option value="half" ${playerData.sleeve === 'half' ? 'selected' : ''}>Half Sleeve</option>
-                            <option value="full" ${playerData.sleeve === 'full' ? 'selected' : ''}>Full Sleeve</option>
-                        </select>
-                        <label class="flex items-center">
-                            <input type="checkbox" class="mr-1 pant-checkbox" ${playerData.pant ? 'checked' : ''}> Pant
-                        </label>
-                    </div>
-                    <input type="text" placeholder="Notes (e.g. GK)" class="w-full bg-transparent border-b border-gray-100 text-xs notes-input" value="${playerData.notes}">
-                </td>
-                <td class="px-4 py-4 text-right">
-                    <button class="remove-btn text-gray-300 hover:text-red-500 transition-colors p-1">
-                        <svg xmlns="http://www.w3.org/2001/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
-                    </button>
-                </td>
-            `;
+            if (editId) {
+                const p = roster.find(x => x.id === editId);
+                if (p) {
+                    document.getElementById('modal-title').textContent = "Edit Player";
+                    document.getElementById('edit-id').value = p.id;
+                    document.getElementById('m-name').value = p.name;
+                    document.getElementById('m-number').value = p.number;
+                    document.getElementById('m-sleeve').value = p.sleeve;
+                    document.getElementById('m-pant').checked = p.pant;
+                    document.getElementById('m-gk').value = p.role;
+                    currentMode = p.mode;
+                    if(p.mode === 'standard') {
+                        const radio = playerForm.querySelector(`input[name="size"][value="${p.size}"]`);
+                        if(radio) radio.checked = true;
+                    } else if(p.mode === 'kids') {
+                        document.getElementById('m-kidsYear').value = p.kidsYear;
+                    } else if(p.mode === 'custom') {
+                        document.getElementById('m-customL').value = p.customL;
+                        document.getElementById('m-customC').value = p.customC;
+                    }
+                    updateModeUI();
+                }
+            } else {
+                document.getElementById('modal-title').textContent = "Add Player";
+                document.getElementById('edit-id').value = '';
+            }
+            playerModal.classList.remove('hidden');
+        }
 
-            // Handle Mode Toggle UI
-            tr.querySelectorAll('.mode-radio').forEach(radio => {
-                radio.addEventListener('change', (e) => {
-                    const mode = e.target.value;
-                    tr.querySelector('.standard-size').classList.toggle('hidden', mode !== 'standard');
-                    tr.querySelector('.kids-config').classList.toggle('hidden', mode !== 'kids');
-                    tr.querySelector('.custom-config').classList.toggle('hidden', mode !== 'custom');
-                    updateStats();
-                });
+        function closePlayerModal() {
+            playerModal.classList.add('hidden');
+        }
+
+        function goToStep(step) {
+            currentStep = step;
+            const s1 = document.getElementById('step-1');
+            const s2 = document.getElementById('step-2');
+            const i1 = document.getElementById('step-indicator-1');
+            const i2 = document.getElementById('step-indicator-2');
+
+            if (step === 1) {
+                s1.classList.remove('hidden-step');
+                s2.classList.add('hidden-step');
+                i1.className = "w-8 h-1.5 rounded-full bg-indigo-600";
+                i2.className = "w-8 h-1.5 rounded-full bg-slate-200";
+            } else {
+                s1.classList.add('hidden-step');
+                s2.classList.remove('hidden-step');
+                i1.className = "w-8 h-1.5 rounded-full bg-slate-200";
+                i2.className = "w-8 h-1.5 rounded-full bg-indigo-600";
+                setTimeout(() => document.getElementById('m-name').focus(), 300);
+            }
+        }
+
+        document.querySelectorAll('.mode-toggle-btn').forEach(btn => {
+            btn.onclick = () => {
+                currentMode = btn.dataset.mode;
+                updateModeUI();
+            };
+        });
+
+        function updateModeUI() {
+            document.querySelectorAll('.mode-toggle-btn').forEach(btn => {
+                const isActive = btn.dataset.mode === currentMode;
+                btn.className = `mode-toggle-btn flex-1 py-2 px-3 rounded-xl text-[10px] font-black uppercase transition-all ${isActive ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:bg-white/50'}`;
             });
+            document.getElementById('config-standard').classList.toggle('hidden', currentMode !== 'standard');
+            document.getElementById('config-kids').classList.toggle('hidden', currentMode !== 'kids');
+            document.getElementById('config-custom').classList.toggle('hidden', currentMode !== 'custom');
+        }
 
-            tr.querySelectorAll('input, select').forEach(el => el.addEventListener('change', updateStats));
-            tr.querySelector('.remove-btn').addEventListener('click', () => { tr.remove(); updateStats(); });
+        playerForm.onsubmit = (e) => {
+            e.preventDefault();
+            const editId = document.getElementById('edit-id').value;
+            const sizeVal = playerForm.querySelector('input[name="size"]:checked')?.value;
 
-            playerRows.appendChild(tr);
+            const data = {
+                id: editId || Date.now().toString(),
+                name: document.getElementById('m-name').value.trim().toUpperCase(),
+                number: document.getElementById('m-number').value.trim() || '00',
+                mode: currentMode,
+                size: sizeVal,
+                kidsYear: document.getElementById('m-kidsYear').value,
+                customL: document.getElementById('m-customL').value,
+                customC: document.getElementById('m-customC').value,
+                role: document.getElementById('m-gk').value,
+                sleeve: document.getElementById('m-sleeve').value,
+                pant: document.getElementById('m-pant').checked
+            };
+
+            if (editId) {
+                roster = roster.map(p => p.id === editId ? data : p);
+            } else {
+                roster.push(data);
+            }
+
+            renderRoster();
+            closePlayerModal();
+            showToast(editId ? "Entry Updated" : "Player Added");
+        };
+
+        function deletePlayer(id) {
+            roster = roster.filter(p => p.id !== id);
+            renderRoster();
+            showToast("Player Removed");
+        }
+
+        function renderRoster() {
+            playerTableBody.innerHTML = '';
+            const isEmpty = roster.length === 0;
+            emptyState.classList.toggle('hidden', !isEmpty);
+            tableView.classList.toggle('hidden', isEmpty);
+            bottomControls.classList.toggle('hidden', isEmpty);
+            statsBar.classList.toggle('hidden', isEmpty);
+
+            roster.forEach(p => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-slate-50 hover:bg-slate-50/30";
+                
+                let sizeLabel = '';
+                if(p.mode === 'standard') sizeLabel = `<span class="bg-indigo-50 text-indigo-600 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase">${p.size}</span>`;
+                else if(p.mode === 'kids') sizeLabel = `<span class="bg-orange-50 text-orange-600 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase">${p.kidsYear}Y</span>`;
+                else sizeLabel = `<span class="bg-purple-50 text-purple-600 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase">${p.customL}x${p.customC}</span>`;
+
+                let roleTag = '';
+                if(p.role === 'gk') roleTag = `<span class="ml-2 text-[8px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-black uppercase">GK</span>`;
+                else if(p.role === 'captain') roleTag = `<span class="ml-2 text-[8px] bg-slate-800 text-white px-1.5 py-0.5 rounded font-black uppercase">C</span>`;
+
+                tr.innerHTML = `
+                    <td class="p-4">
+                        <div class="flex items-center">
+                            <span class="font-black text-slate-800 text-sm">${p.name}</span>
+                            ${roleTag}
+                        </div>
+                        <div class="text-[10px] font-bold text-slate-400 mt-0.5 uppercase tracking-widest">Number: ${p.number}</div>
+                    </td>
+                    <td class="p-4">
+                        <div class="text-[10px] font-bold text-slate-500 uppercase">
+                            ${p.sleeve === 'full' ? 'Full Sleeve' : 'Half Sleeve'}
+                            ${p.pant ? '<span class="text-emerald-500 ml-1">• With Pants</span>' : ''}
+                        </div>
+                    </td>
+                    <td class="p-4">${sizeLabel}</td>
+                    <td class="p-4 text-right">
+                        <div class="flex justify-end gap-1">
+                            <button onclick="openPlayerModal('${p.id}')" class="p-2 text-slate-300 hover:text-indigo-600 transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                            </button>
+                            <button onclick="deletePlayer('${p.id}')" class="p-2 text-slate-200 hover:text-red-500 transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                playerTableBody.appendChild(tr);
+            });
             updateStats();
         }
 
         function updateStats() {
-            const rows = document.querySelectorAll('.player-row');
-            totalCountEl.textContent = `Total Players: ${rows.length}`;
-            emptyState.classList.toggle('hidden', rows.length > 0);
-            
+            totalCountEl.textContent = `${roster.length} Player${roster.length !== 1 ? 's' : ''}`;
             const counts = {};
-            rows.forEach(row => {
-                const modeInput = row.querySelector('.mode-radio:checked');
-                if(!modeInput) return;
-                
-                const mode = modeInput.value;
-                if(mode === 'standard') {
-                    const s = row.querySelector('.standard-size').value;
-                    counts[s] = (counts[s] || 0) + 1;
-                }
-            });
-            const summary = Object.entries(counts).map(([s, c]) => `${s}:${c}`).join(' | ');
-            sizeSummaryEl.textContent = summary ? `Size Breakdown: ${summary}` : 'Size Breakdown: N/A';
+            roster.forEach(p => { if(p.mode === 'standard') counts[p.size] = (counts[p.size] || 0) + 1; });
+            sizeSummaryEl.textContent = Object.entries(counts).map(([s, c]) => `${s}: ${c}`).join(' • ') || 'No Standard Sizes';
         }
 
-        function processData() {
-            const rows = document.querySelectorAll('.player-row');
-            if (!rows.length) return null;
-
-            const players = Array.from(rows).map(row => {
-                const nameInput = row.querySelector('.name-input');
-                const numInput = row.querySelector('.number-input');
-                const modeInput = row.querySelector('.mode-radio:checked');
-                
-                let name = (nameInput ? nameInput.value : "").trim().toUpperCase();
-                name = name.replace(/[^A-Z0-9\s]/g, '').replace(/\s+/g, ' '); 
-                
-                let num = (numInput ? numInput.value : "").trim();
-                if (!num) num = "00";
-
-                return {
-                    name,
-                    number: num,
-                    mode: modeInput ? modeInput.value : 'standard',
-                    size: row.querySelector('.standard-size').value,
-                    kidsYear: row.querySelector('.kids-year').value.trim(),
-                    customL: row.querySelector('.custom-l').value.trim(),
-                    customC: row.querySelector('.custom-c').value.trim(),
-                    sleeve: row.querySelector('.sleeve-select').value,
-                    pant: row.querySelector('.pant-checkbox').checked,
-                    notes: row.querySelector('.notes-input').value.toUpperCase()
-                };
-            });
-
-            const goalkeepers = players.filter(p => p.notes.includes('GK') || p.notes.includes('GOAL'));
-            const general = players.filter(p => !goalkeepers.includes(p));
-
-            const sizeGroups = {};
-            general.filter(p => p.mode === 'standard').forEach(p => {
-                if (!sizeGroups[p.size]) sizeGroups[p.size] = [];
-                sizeGroups[p.size].push(p);
-            });
-
-            const kidsList = players.filter(p => p.mode === 'kids');
-            const customList = players.filter(p => p.mode === 'custom');
-
-            let report = "JERSEY ORDER REPORT\n====================\n\n";
+        // Export Logic
+        function generateTxt() {
+            if (!roster.length) return "";
+            let text = `JERSEY ORDER SUMMARY\n====================\n`;
+            text += `Delivery Date: ${document.getElementById('global-delivery-date').value || 'N/A'}\n`;
+            text += `Notes: ${document.getElementById('global-notes').value || 'N/A'}\n\n`;
             
-            SIZE_ORDER.slice().reverse().forEach(size => {
-                const group = sizeGroups[size];
-                if (group) {
-                    report += `${size} (${group.length})\n`;
-                    group.forEach(p => report += `"${p.name}, ${p.number}"\n`);
+            SIZE_ORDER.slice().reverse().forEach(sz => {
+                const group = roster.filter(p => p.mode === 'standard' && p.size === sz);
+                if (group.length) {
+                    text += `[${sz} SIZE] - Total ${group.length}\n`;
+                    group.forEach(p => text += `  • ${p.name} (#${p.number}) ${p.role !== 'player' ? '['+p.role.toUpperCase()+']' : ''}\n`);
                 }
             });
 
-            if (kidsList.length) {
-                report += `\nKids:\n`;
-                const kidsByYear = {};
-                kidsList.forEach(p => {
-                    const y = `${p.kidsYear || '?' } YEAR`;
-                    if (!kidsByYear[y]) kidsByYear[y] = [];
-                    kidsByYear[y].push(p);
-                });
-                Object.keys(kidsByYear).sort((a,b) => parseInt(b) - parseInt(a)).forEach(y => {
-                    report += `${y} (${kidsByYear[y].length})\n`;
-                    kidsByYear[y].forEach(p => report += `"${p.name}, ${p.number}"\n`);
-                });
+            const kids = roster.filter(p => p.mode === 'kids');
+            if (kids.length) {
+                text += `\n[KIDS SIZES]\n`;
+                kids.forEach(p => text += `  • ${p.name} (#${p.number}) -> ${p.kidsYear} Years\n`);
             }
 
-            if (customList.length) {
-                report += `\nCustom:\n`;
-                customList.forEach(p => {
-                    report += `"${p.name}, ${p.number}" -> L = ${p.customL}, C = ${p.customC}\n`;
-                });
+            const custom = roster.filter(p => p.mode === 'custom');
+            if (custom.length) {
+                text += `\n[CUSTOM SIZES]\n`;
+                custom.forEach(p => text += `  • ${p.name} (#${p.number}) -> L:${p.customL} C:${p.customC}\n`);
             }
-
-            if (goalkeepers.length) {
-                report += `\nGoalkeepers (Dedicated List):\n`;
-                goalkeepers.forEach(p => {
-                    let sizeLabel = p.mode === 'kids' ? `${p.kidsYear}Y` : (p.mode === 'custom' ? 'Custom' : p.size);
-                    report += `"${p.name}, ${p.number}" [${sizeLabel}]\n`;
-                });
-            }
-
-            report += `\nTotal = ${players.length}\n`;
-
-            const fullSleeve = players.filter(p => p.sleeve === 'full');
-            const halfSleeve = players.filter(p => p.sleeve === 'half');
-            const pantCount = players.filter(p => p.pant).length;
-
-            report += `\nTOTAL FULL SLEEVE = ${fullSleeve.length}\n`;
-            if(fullSleeve.length) fullSleeve.forEach(p => report += ` - ${p.name} (#${p.number})\n`);
-            
-            report += `TOTAL HALF SLEEVE = ${halfSleeve.length}\n`;
-            if(halfSleeve.length) halfSleeve.forEach(p => report += ` - ${p.name} (#${p.number})\n`);
-
-            report += `TOTAL PANT = ${pantCount}\n`;
-
-            return report;
+            return text;
         }
 
-        function downloadText(content) {
-            if(!content) { showToast("No data to export"); return; }
-            const blob = new Blob([content], { type: 'text/plain' });
-            const url = window.URL.createObjectURL(blob);
+        document.getElementById('export-txt-btn').onclick = () => {
+            const content = generateTxt();
+            if(!content) return;
+            const blob = new Blob([content], {type: 'text/plain'});
             const a = document.createElement('a');
-            a.href = url;
-            a.download = `Jersey_Report_${new Date().getTime()}.txt`;
-            document.body.appendChild(a);
+            a.href = URL.createObjectURL(blob);
+            a.download = `Jersey_Order_${Date.now()}.txt`;
             a.click();
-            window.URL.revokeObjectURL(url);
-            document.body.removeChild(a);
-            showToast("Report Exported!");
-        }
+        };
 
-        processBtn.addEventListener('click', () => downloadText(processData()));
-        addBtn.addEventListener('click', () => createRow());
-        
-        exportBtn.addEventListener('click', () => {
-            const rows = document.querySelectorAll('.player-row');
-            let csv = "Name,Number,Mode,SizeConfig,Sleeve,Pant,Notes\n";
-            rows.forEach(row => {
-                const name = row.querySelector('.name-input').value;
-                const num = row.querySelector('.number-input').value;
-                const modeInput = row.querySelector('.mode-radio:checked');
-                const mode = modeInput ? modeInput.value : 'standard';
-                const config = mode === 'standard' ? row.querySelector('.standard-size').value : 
-                               (mode === 'kids' ? row.querySelector('.kids-year').value : 
-                               `L${row.querySelector('.custom-l').value}C${row.querySelector('.custom-c').value}`);
-                const sleeve = row.querySelector('.sleeve-select').value;
-                const pant = row.querySelector('.pant-checkbox').checked;
-                const notes = row.querySelector('.notes-input').value;
-                csv += `"${name}","${num}","${mode}","${config}","${sleeve}",${pant},"${notes}"\n`;
-            });
-            downloadText(csv);
-        });
+        document.getElementById('export-csv-btn').onclick = () => {
+            if (!roster.length) return;
+            const headers = "Name,Number,Role,SizeCategory,SizeInfo,Sleeves,Pants\n";
+            const rows = roster.map(p => {
+                let sInfo = p.mode === 'standard' ? p.size : (p.mode === 'kids' ? p.kidsYear+'Y' : `L${p.customL}C${p.customC}`);
+                return `${p.name},${p.number},${p.role},${p.mode},${sInfo},${p.sleeve},${p.pant}`;
+            }).join("\n");
+            
+            const blob = new Blob([headers + rows], {type: 'text/csv'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `Jersey_Order_${Date.now()}.csv`;
+            a.click();
+        };
 
-        window.onload = () => { for(let i=0; i<3; i++) createRow(); };
+        document.getElementById('share-wa-btn').onclick = () => {
+            const content = generateTxt();
+            if(!content) return;
+            const url = `https://wa.me/?text=${encodeURIComponent(content)}`;
+            window.open(url, '_blank');
+        };
+
     </script>
 </body>
 </html>
