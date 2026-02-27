@@ -98,17 +98,122 @@
 
 <body class="min-h-screen pb-32">
 
-    <div class="max-w-5xl mx-auto px-4 pt-10">
-        <!-- Header Section -->
-        <header
-            class="relative z-30 mb-10 flex flex-col md:flex-row justify-between items-start md:items-end gap-6 animate-slide-up">
-            <div>
+    <div id="setup-stage" class="max-w-2xl mx-auto px-4 py-20 animate-slide-up">
+        <div class="bg-white rounded-[3rem] shadow-2xl border border-slate-100 p-10 md:p-14 relative overflow-hidden">
+            <!-- Background Decoration -->
+            <div class="absolute -top-10 -right-10 w-40 h-40 bg-indigo-50 rounded-full blur-3xl opacity-50"></div>
+
+            <div class="relative z-10">
                 <span
-                    class="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold uppercase tracking-widest mb-3">Order
-                    Manager Pro</span>
+                    class="inline-block px-4 py-1.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-black uppercase tracking-widest mb-6 border border-indigo-200/50">Project
+                    Setup</span>
+                <h1 class="text-4xl font-black tracking-tight text-slate-900 uppercase leading-none mb-3">Order <span
+                        class="text-indigo-600">Configuration</span></h1>
+                <p class="text-slate-400 font-medium mb-12">Initialize your team order settings to start adding players.
+                </p>
+
+                <div class="space-y-8">
+                    <!-- Date Selection -->
+                    <div
+                        class="bg-slate-50 p-6 rounded-[2rem] border border-slate-100 focus-within:border-indigo-300 transition-colors">
+                        <label
+                            class="block text-[11px] font-black text-slate-400 mb-2 uppercase tracking-widest">Expected
+                            Delivery Date</label>
+                        <input type="date" id="global-delivery-date"
+                            class="w-full bg-transparent border-none p-0 font-bold text-lg outline-none cursor-pointer">
+                    </div>
+
+                    <!-- Kit Style -->
+                    <div class="bg-slate-50 p-6 rounded-[2rem] border border-slate-100 transition-colors">
+                        <label class="block text-[11px] font-black text-slate-400 mb-3 uppercase tracking-widest">Select
+                            Kit Genre</label>
+                        <div class="flex gap-2 p-1.5 bg-white rounded-2xl border border-slate-200">
+                            <button onclick="setGlobalKitType('tshirt')" id="btn-kit-tshirt"
+                                class="flex-1 py-3 text-[10px] font-black uppercase rounded-xl transition-all bg-indigo-600 text-white shadow-lg shadow-indigo-100">T-Shirt</button>
+                            <button onclick="setGlobalKitType('polo')" id="btn-kit-polo"
+                                class="flex-1 py-3 text-[10px] font-black uppercase rounded-xl transition-all text-slate-500">Polo</button>
+                            <button onclick="setGlobalKitType('mix')" id="btn-kit-mix"
+                                class="flex-1 py-3 text-[10px] font-black uppercase rounded-xl transition-all text-slate-500">Mixed
+                                Styles</button>
+                        </div>
+
+                        <div id="global-options-container" class="mt-4 pt-4 border-t border-slate-200/50">
+                            <!-- Tshirt Options -->
+                            <div id="global-neck-options" class="animate-in fade-in duration-300">
+                                <label
+                                    class="block text-[9px] font-black text-indigo-400 mb-2 uppercase tracking-widest text-center">Neck
+                                    Construction</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <select id="global-neck-type"
+                                        class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 font-bold text-xs uppercase outline-none focus:border-indigo-400">
+                                        <option value="round">Standard Round</option>
+                                        <option value="v-neck">Classic V-Neck</option>
+                                        <option value="square">Modern Square</option>
+                                        <option value="mandarin">Mandarin Collar</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <!-- Polo Options -->
+                            <div id="global-placket-options" class="hidden animate-in fade-in duration-300">
+                                <label class="flex items-center justify-center gap-3 cursor-pointer py-2">
+                                    <div class="relative">
+                                        <input type="checkbox" id="global-placket-hidden" class="sr-only peer">
+                                        <div
+                                            class="w-10 h-6 bg-slate-200 rounded-full peer peer-checked:bg-emerald-500 transition-colors">
+                                        </div>
+                                        <div
+                                            class="absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform peer-checked:translate-x-4">
+                                        </div>
+                                    </div>
+                                    <span class="text-xs font-black text-slate-600 uppercase tracking-widest">Use Hidden
+                                        Placket</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- General Notes -->
+                    <div
+                        class="bg-slate-50 p-6 rounded-[2rem] border border-slate-100 focus-within:border-indigo-300 transition-colors">
+                        <label
+                            class="block text-[11px] font-black text-slate-400 mb-2 uppercase tracking-widest">Project
+                            Instructions</label>
+                        <textarea id="global-notes"
+                            placeholder="e.g., Fabric weight, logo placements, delivery notes..."
+                            class="w-full bg-transparent border-none p-0 font-bold text-sm outline-none resize-none h-20"
+                            rows="3"></textarea>
+                    </div>
+                </div>
+
+                <div class="mt-12">
+                    <button onclick="startOrderProcess()"
+                        class="btn-active w-full bg-slate-900 text-white py-6 rounded-[2rem] font-black text-xs uppercase tracking-[0.2em] shadow-2xl hover:bg-indigo-600 transition-all flex items-center justify-center gap-4">
+                        Initialize Marketplace Order
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M14 5l7 7-7 7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Order Manager Stage -->
+    <div id="main-stage" class="max-w-5xl mx-auto px-4 pt-10 hidden">
+        <!-- Header Section -->
+        <header class="relative z-30 mb-8 flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+            <div>
+                <div class="flex items-center gap-3 mb-3">
+                    <span
+                        class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black uppercase tracking-widest border border-emerald-200/50">Live
+                        Order</span>
+                    <button onclick="modifySetup()"
+                        class="text-[9px] font-bold text-slate-400 hover:text-indigo-600 uppercase tracking-widest transition-colors underline decoration-dotted underline-offset-4">Modify
+                        Setup</button>
+                </div>
                 <h1 class="text-4xl font-black tracking-tight text-slate-900 uppercase leading-none">Jersey <span
                         class="text-indigo-600">Collector</span></h1>
-                <p class="text-slate-500 font-medium mt-2">Professional kit ordering system for teams.</p>
+                <p class="text-slate-500 font-medium mt-1">Professional kit ordering system for teams.</p>
             </div>
 
             <div class="flex flex-wrap gap-3">
@@ -200,60 +305,6 @@
                 class="btn-active bg-indigo-600 text-white py-4 px-10 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl shadow-indigo-100 hover:bg-indigo-700 transition-all">
                 Add First Player
             </button>
-        </div>
-
-        <!-- Global Order Settings -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12 mb-10 animate-slide-up" style="animation-delay: 0.3s;">
-            <!-- Delivery Info -->
-            <div
-                class="bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm focus-within:border-indigo-300 transition-colors">
-                <label class="block text-[11px] font-black text-slate-400 mb-2 uppercase tracking-widest">Expected
-                    Delivery</label>
-                <input type="date" id="global-delivery-date"
-                    class="w-full bg-slate-50 border-none rounded-2xl px-5 py-4 font-bold text-sm outline-none">
-            </div>
-
-            <!-- Kit Style Selector -->
-            <div class="bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm transition-colors">
-                <label class="block text-[11px] font-black text-slate-400 mb-2 uppercase tracking-widest">Jersey
-                    Style</label>
-                <div class="flex flex-col gap-3">
-                    <div class="flex gap-1 p-1 bg-slate-100 rounded-xl">
-                        <button onclick="setGlobalKitType('tshirt')" id="btn-kit-tshirt"
-                            class="flex-1 py-2 text-[10px] font-black uppercase rounded-lg transition-all bg-white shadow-sm text-indigo-600">T-Shirt</button>
-                        <button onclick="setGlobalKitType('polo')" id="btn-kit-polo"
-                            class="flex-1 py-2 text-[10px] font-black uppercase rounded-lg transition-all text-slate-500">Polo</button>
-                        <button onclick="setGlobalKitType('mix')" id="btn-kit-mix"
-                            class="flex-1 py-2 text-[10px] font-black uppercase rounded-lg transition-all text-slate-500">Mix</button>
-                    </div>
-                    <!-- Conditional Global Options -->
-                    <div id="global-neck-options" class="animate-in fade-in duration-300">
-                        <select id="global-neck-type"
-                            class="w-full bg-slate-50 border-none rounded-xl px-4 py-2 font-bold text-[10px] uppercase outline-none">
-                            <option value="round">Round Neck</option>
-                            <option value="v-neck">V-Neck</option>
-                            <option value="square">Square Neck</option>
-                            <option value="mandarin">Mandarin Collar</option>
-                        </select>
-                    </div>
-                    <div id="global-placket-options" class="hidden animate-in fade-in duration-300">
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" id="global-placket-hidden"
-                                class="rounded border-slate-200 text-indigo-600 focus:ring-0">
-                            <span class="text-[10px] font-black text-slate-500 uppercase">Hidden Placket</span>
-                        </label>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Notes -->
-            <div
-                class="bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm focus-within:border-indigo-300 transition-colors">
-                <label class="block text-[11px] font-black text-slate-400 mb-2 uppercase tracking-widest">General
-                    Notes</label>
-                <textarea id="global-notes" placeholder="e.g., Premium fabric..."
-                    class="w-full bg-slate-50 border-none rounded-2xl px-5 py-2 font-bold text-sm outline-none h-[56px] resize-none"></textarea>
-            </div>
         </div>
 
         <!-- Bottom padding to avoid overlap with fixed bar -->
@@ -571,8 +622,29 @@
         const toast = document.getElementById('toast');
         const toastMsg = document.getElementById('toast-msg');
 
+        // Stage Containers
+        const setupStage = document.getElementById('setup-stage');
+        const mainStage = document.getElementById('main-stage');
+
         // Set Today as min date
         document.getElementById('global-delivery-date').min = new Date().toISOString().split('T')[0];
+
+        function startOrderProcess() {
+            const date = document.getElementById('global-delivery-date').value;
+            if (!date) {
+                showToast("Please select a delivery date");
+                return;
+            }
+
+            setupStage.classList.add('hidden');
+            mainStage.classList.remove('hidden');
+            showToast("Order Initialized");
+        }
+
+        function modifySetup() {
+            mainStage.classList.add('hidden');
+            setupStage.classList.remove('hidden');
+        }
 
         // Init Size Chips
         SIZE_ORDER.forEach(size => {
